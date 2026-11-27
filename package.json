@@ -1,0 +1,30 @@
+{
+  "name": "hello",
+  "author": "MakeAwesomeHappen",
+  "version": "1.0.0",
+  "keywords": ["pebble-app"],
+  "private": true,
+  "dependencies": {},
+    "scripts": {
+    "format": "clang-format --verbose -i **/**/*.c **/**/*.h",
+    "emulator": "pebble build && pebble install --emulator emery --logs"
+  },
+  "pebble": {
+    "displayName": "hello",
+    "uuid": "52a152ab-c127-433a-ac05-ba81531eefc1",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "emery"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "messageKeys": [
+      "dummy"
+    ],
+    "resources": {
+      "media": []
+    }
+  }
+}
