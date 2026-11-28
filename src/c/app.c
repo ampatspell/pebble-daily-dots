@@ -25,6 +25,22 @@ static void prv_inbox_dropped(AppMessageResult reason, void *context) {
   LOG_ERROR("Inbox dropped: %d", (int)reason);
 }
 
+// Ask the phone for state. Covers a relaunch where the phone's JS is still running and won't fire
+// `ready` again. If JS isn't up yet this fails harmlessly and JS pushes state on `ready` instead.
+static void prv_request_state(void) {
+  DictionaryIterator *out;
+  AppMessageResult result = app_message_outbox_begin(&out);
+  if (result != APP_MSG_OK) {
+    LOG_ERROR("requestState begin failed: %d", (int)result);
+    return;
+  }
+  dict_write_uint8(out, MESSAGE_KEY_requestState, 1);
+  result = app_message_outbox_send();
+  if (result != APP_MSG_OK) {
+    LOG_ERROR("requestState send failed: %d", (int)result);
+  }
+}
+
 static void prv_interval_tick(void *context) {
   AppRef app = context;
   UiDotsRef dots = ui_get_dots(app->ui);
@@ -64,7 +80,8 @@ AppRef app_init(void) {
   app_message_set_context(app);
   app_message_register_inbox_received(prv_inbox_received);
   app_message_register_inbox_dropped(prv_inbox_dropped);
-  app_message_open(64, 0);
+  app_message_open(64, 64);
+  prv_request_state();
   return app;
 }
 

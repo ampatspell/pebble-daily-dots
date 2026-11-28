@@ -21,10 +21,11 @@
       "emery"
     ],
     "watchapp": {
-      "watchface": false
+      "watchface": true
     },
     "messageKeys": [
-      "start"
+      "start",
+      "requestState"
     ],
     "resources": {
       "media": []

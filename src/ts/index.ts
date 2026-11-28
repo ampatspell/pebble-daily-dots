@@ -41,3 +41,10 @@ Pebble.addEventListener("ready", () => {
   sendState();
   setInterval(() => sendState(), REFRESH_MS);
 });
+
+// The watch asks for state when it (re)starts, in case JS was already running and missed it.
+Pebble.addEventListener("appmessage", (e) => {
+  if (e.payload.requestState !== undefined) {
+    sendState();
+  }
+});
