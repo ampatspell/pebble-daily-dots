@@ -6,6 +6,8 @@ alwaysApply: true
 
 This is a Pebble smartwatch application written in C using the Pebble SDK.
 
+If the `pebble` skill is available (Claude Code), use it for C module style (opaque types, init/deinit, handlers), PebbleKit JS in TypeScript with pkts, and the emulator (the `tools/qemu` wrapper, capturing the window).
+
 ## Supported Platforms
 
 The app targets multiple Pebble watch models:
