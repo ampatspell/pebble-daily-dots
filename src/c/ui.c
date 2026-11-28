@@ -13,7 +13,15 @@ struct Ui {
 
 static void prv_window_load(Layer *root, void *context) {
   UiRef ui = context;
-  ui->dots = ui_dots_init(root);
+  ui->dots = ui_dots_init((UiDotsOptions){
+      .parent = root,
+      .padding = 10,
+      .size = 1,
+      .gap = 1,
+      .highlight = GColorBlack,
+      .faded = GColorLightGray,
+      .background = GColorWhite,
+  });
   if (ui->handlers.load) {
     ui->handlers.load(ui->context);
   }

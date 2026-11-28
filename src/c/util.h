@@ -11,3 +11,15 @@
       return NULL;                                                                                                     \
     }                                                                                                                  \
   } while (0)
+
+#ifndef MIN
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#endif
+
+#ifndef MAX
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+#endif
+
+#ifndef CLAMP
+#define CLAMP(v, lo, hi) MIN(MAX(v, lo), hi)
+#endif
