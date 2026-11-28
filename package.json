@@ -13,7 +13,7 @@
     "build": "pkts build"
   },
   "pebble": {
-    "displayName": "hello",
+    "displayName": "Day dots",
     "uuid": "52a152ab-c127-433a-ac05-ba81531eefc1",
     "sdkVersion": "3",
     "enableMultiJS": true,
