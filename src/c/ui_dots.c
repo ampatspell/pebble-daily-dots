@@ -2,7 +2,7 @@
 #include "util.h"
 #include <pebble.h>
 
-#define DOT_SIZE 2
+#define DOT_SIZE 4
 #define DOT_GAP 1
 #define DOT_PITCH (DOT_SIZE + DOT_GAP)
 #define DOT_COLOR_HIGHLIGHT GColorBlack
