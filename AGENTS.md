@@ -22,8 +22,8 @@ Alloy (embedded JavaScript) projects run on emery and gabbro only.
 ## Commands
 
 ```bash
-# Build the app for all platforms
-pebble build
+# Build the app for all platforms (development build, see "Dev builds" below)
+DEV=1 pebble build
 
 # Clean build artifacts
 pebble clean
@@ -37,12 +37,16 @@ pebble screenshot --scale 6 --no-open screenshot.png
 
 If you need more information on the `pebble` command or a sub-command, append `--help`.
 
+### Dev builds
+
+Always build with `DEV=1 pebble build` during development. `wscript` reads the `DEV` environment variable in `configure()` and adds a `DEV` C define, and dev-only code is wrapped in `#ifdef DEV` (e.g. `light_enable(true)` in `src/c/main.c`, which keeps the emulator backlight on). `configure` reruns on every build, so a plain `pebble build` drops the define. Leave out `DEV=1` only for a release build.
+
 ## Verify your work
 
 After every change, build, install, look at the result and read the logs. Do not stop at a successful build.
 
 ```bash
-pebble build
+DEV=1 pebble build
 pebble install --emulator emery --logs   # streams APP_LOG output; Ctrl-C once the app is up
 pebble screenshot --scale 6 --no-open screenshot.png   # then view screenshot.png
 pebble emu-button click select                          # drive the app

@@ -22,6 +22,11 @@ def configure(ctx):
     """
     ctx.load('pebble_sdk')
 
+    # DEV=1 pebble build -> defines DEV for dev-only code (e.g. keeping the backlight on).
+    if os.environ.get('DEV'):
+        for platform in ctx.env.TARGET_PLATFORMS:
+            ctx.all_envs[platform].append_value('DEFINES', 'DEV')
+
 
 def build(ctx):
     ctx.load('pebble_sdk')
