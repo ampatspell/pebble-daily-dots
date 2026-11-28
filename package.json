@@ -2,12 +2,15 @@
   "name": "hello",
   "author": "MakeAwesomeHappen",
   "version": "1.0.0",
-  "keywords": ["pebble-app"],
+  "keywords": [
+    "pebble-app"
+  ],
   "private": true,
   "dependencies": {},
-    "scripts": {
+  "scripts": {
     "format": "clang-format --verbose -i **/**/*.c **/**/*.h",
-    "emulator": "DEV=1 pebble build && pebble install --emulator emery --logs"
+    "emulator": "DEV=1 pebble build && pebble install --emulator emery --logs",
+    "build": "pkts build"
   },
   "pebble": {
     "displayName": "hello",
@@ -26,5 +29,8 @@
     "resources": {
       "media": []
     }
+  },
+  "devDependencies": {
+    "pkts": "^0.3.0-beta.1"
   }
 }
