@@ -1,0 +1,14 @@
+{
+  "name": "hello",
+  "private": true,
+  "workspaces": [
+    "watchface",
+    "app"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "format": "npm run format --workspaces",
+    "watchface": "npm run emulator -w watchface",
+    "app": "npm run emulator -w app"
+  }
+}

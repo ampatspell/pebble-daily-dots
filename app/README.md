@@ -4,13 +4,13 @@ A Pebble watchapp, the companion to the [Day dots watchface](../watchface/),
 written in C with a TypeScript PebbleKit JS side built by
 [pkts](https://github.com/jccit/PebbleKit.ts).
 
-Run everything below from this folder. The shared setup (agent instructions,
+Run the commands below from this folder; the repo is an npm workspaces monorepo, so
+install dependencies once at the root (`npm install` there). The shared setup (agent instructions,
 formatting, the emulator wrapper) is described in the [repo README](../README.md).
 
 ## Building & running
 
 ```sh
-npm install                           # pkts and its toolchain
 npm run emulator                      # DEV build + install on emery with the sharp-window wrapper, streams logs
 DEV=1 pebble build                    # development build for all targetPlatforms
 pebble build                          # release build (no DEV define)

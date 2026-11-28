@@ -5,6 +5,9 @@ Monorepo for a set of Pebble projects written in C with the Pebble SDK.
 ## Layout
 
 ```
+package.json     npm workspaces root (watchface, app) and repo-wide scripts
+package-lock.json  the one lockfile for every workspace
+.npmrc           install-strategy=nested (see below)
 watchface/       "Day dots" watchface (C + TypeScript PebbleKit JS via pkts)
 app/             "Day app" companion watchapp (same setup)
 tools/qemu       Emulator wrapper for a sharp 2x window on macOS (see below)
@@ -14,15 +17,29 @@ CLAUDE.md        Claude Code entry point (includes AGENTS.md)
 .vscode/         Editor settings for the whole repo
 ```
 
-Each project is a standalone Pebble project with its own `package.json`,
-`wscript`, `node_modules/` and `build/`. Run `pebble` and `npm` commands from
-inside the project folder:
+The repo is an npm workspaces monorepo. Each project folder is a workspace and
+a standalone Pebble project with its own `package.json`, `wscript` and `build/`.
 
 ```sh
-cd watchface
-npm install
-npm run emulator        # DEV build, install on emery with the wrapper below, stream logs
+npm install             # once, at the root: installs every workspace
+npm run watchface       # DEV build + install the watchface on emery (wrapper below), stream logs
+npm run app             # same for the companion app
+npm run build           # pkts build (TypeScript → PebbleKit JS) in every workspace
+npm run format          # clang-format the C sources in every workspace
 ```
+
+`pebble` commands run from inside a project folder (`cd watchface && DEV=1 pebble build`).
+Workspace scripts can also be run from the root with `-w`, e.g.
+`npm run emulator -w app`.
+
+Add dependencies to a single project with `npm install <pkg> -w <project>`.
+
+**Why `install-strategy=nested`:** pkts has to be installed inside each
+project's `node_modules`. Its Rollup TypeScript step only compiles files under
+the project folder. If pkts is hoisted to the root `node_modules`, its
+`lib/fetch.ts` is left as raw TypeScript, and the `whatwg-fetch` polyfill pkts
+injects is silently dropped from the bundle. With `nested`, each workspace gets
+its own `node_modules`, while the lockfile and the commands stay at the root.
 
 ## Sharp emulator window (macOS, optional)
 
@@ -41,8 +58,9 @@ personal Claude Code skill. On a machine without that skill the link is broken:
 replace it with a copy of the script, or unset `PEBBLE_QEMU_PATH` to use the
 stock emulator.
 
-Each project's `npm run emulator` uses the wrapper: it sets
-`PEBBLE_QEMU_PATH=../tools/qemu`, then builds and installs on emery with logs.
+Each project's `npm run emulator` (and so `npm run watchface` / `npm run app`
+at the root) uses the wrapper: it sets `PEBBLE_QEMU_PATH=../tools/qemu`, then
+builds and installs on emery with logs.
 To use the wrapper with plain `pebble` commands, set the variable yourself from
 the repo root:
 

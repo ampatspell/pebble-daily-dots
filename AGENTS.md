@@ -4,14 +4,16 @@ alwaysApply: true
 
 ## Project Overview
 
-This repo is a monorepo of Pebble smartwatch projects written in C using the Pebble SDK. Each top-level project folder is a standalone Pebble project with its own `package.json`, `wscript`, `src/`, `node_modules/` and `build/`:
+This repo is an npm workspaces monorepo of Pebble smartwatch projects written in C using the Pebble SDK. Each top-level project folder is a workspace and a standalone Pebble project with its own `package.json`, `wscript`, `src/`, `node_modules/` and `build/`:
 
 - `watchface/`: the "Day dots" watchface (C, plus TypeScript PebbleKit JS built with pkts).
 - `app/`: the "Day app" companion watchapp (same setup as `watchface/`).
 
-Shared at the repo root: these instructions (`AGENTS.md`, included by `CLAUDE.md`), `.clang-format`, `.vscode/`, `.gitignore` and `tools/qemu` (the emulator wrapper).
+Shared at the repo root: these instructions (`AGENTS.md`, included by `CLAUDE.md`), the workspaces `package.json`, the single `package-lock.json`, `.npmrc`, `.clang-format`, `.vscode/`, `.gitignore` and `tools/qemu` (the emulator wrapper).
 
-**Run `pebble` and `npm` commands from inside the project folder** (e.g. `cd watchface`), not from the repo root. Paths below such as `src/c/main.c`, `package.json` and `wscript` are relative to the project folder.
+**npm:** run `npm install` at the root only; it installs every workspace. Add a dependency to one project with `npm install <pkg> -w <project>`. Never create a per-project `package-lock.json`. Root scripts: `npm run watchface` / `npm run app` (DEV build, install on emery with the wrapper, stream logs; stop with Ctrl-C or wrap in `timeout`), `npm run build` (pkts in every workspace), `npm run format`. `.npmrc` sets `install-strategy=nested` on purpose: pkts must be installed inside each project's `node_modules`. If it is hoisted to the root, pkts' TypeScript step skips its own `lib/fetch.ts` and the `fetch` polyfill silently drops out of the bundle. Don't remove it.
+
+**Run `pebble` commands from inside the project folder** (e.g. `cd watchface`), not from the repo root. Paths below such as `src/c/main.c`, `package.json` and `wscript` are relative to the project folder.
 
 If the `pebble` skill is available (Claude Code), use it for C module style (opaque types, init/deinit, handlers), PebbleKit JS in TypeScript with pkts, and the emulator (the `tools/qemu` wrapper, capturing the window).
 
@@ -96,7 +98,7 @@ watchface/             - watchface project
 app/                   - companion watchapp project, same layout as watchface/
 ```
 
-New projects go next to `watchface/` and follow the same layout. Their `npm run emulator` script should set `PEBBLE_QEMU_PATH=../tools/qemu`.
+New projects go next to `watchface/` and follow the same layout. Add them to `workspaces` in the root `package.json` (plus a root script like `"<name>": "npm run emulator -w <name>"`), then run `npm install` at the root. Their `npm run emulator` script should set `PEBBLE_QEMU_PATH=../tools/qemu`.
 
 ## Configuration
 
