@@ -58,6 +58,11 @@ personal Claude Code skill. On a machine without that skill the link is broken:
 replace it with a copy of the script, or unset `PEBBLE_QEMU_PATH` to use the
 stock emulator.
 
+> **Note:** the `pebble` skill (which also holds the C module conventions, pkts
+> notes and emulator docs that `AGENTS.md` refers to) hasn't been pushed to
+> GitHub yet. For now it exists only locally, so other machines and other
+> people can't install it.
+
 Each project's `npm run emulator` (and so `npm run watchface` / `npm run app`
 at the root) uses the wrapper: it sets `PEBBLE_QEMU_PATH=../tools/qemu`, then
 builds and installs on emery with logs.
