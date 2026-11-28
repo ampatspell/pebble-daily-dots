@@ -29,9 +29,9 @@ static void prv_window_unload(void *context) {
 }
 
 UiRef ui_init(UiHandlers handlers, void *context) {
-  UiRef ui = malloc(sizeof(Ui));
+  UiRef ui = malloc(sizeof(struct Ui));
   GUARD_NOT_NULL(ui, "Failed to allocate Ui");
-  memset(ui, 0, sizeof(Ui));
+  memset(ui, 0, sizeof(struct Ui));
   ui->handlers = handlers;
   ui->context = context;
   ui->window = ui_window_init(

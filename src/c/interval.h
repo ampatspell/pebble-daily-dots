@@ -2,7 +2,6 @@
 
 #include <pebble.h>
 
-typedef struct Interval Interval;
 typedef struct Interval *IntervalRef;
 
 typedef void (*IntervalHandler)(void *context);

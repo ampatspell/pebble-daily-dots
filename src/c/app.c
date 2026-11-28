@@ -27,9 +27,9 @@ static void prv_ui_unload(void *context) {
 }
 
 AppRef app_init(void) {
-  AppRef app = malloc(sizeof(App));
+  AppRef app = malloc(sizeof(struct App));
   GUARD_NOT_NULL(app, "Failed to allocate App");
-  memset(app, 0, sizeof(App));
+  memset(app, 0, sizeof(struct App));
   app->ui = ui_init(
       (UiHandlers){
           .load = prv_ui_load,

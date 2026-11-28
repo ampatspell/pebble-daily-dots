@@ -20,9 +20,9 @@ static void prv_timer_callback(void *data) {
 }
 
 IntervalRef interval_init(IntervalHandler handler, void *context) {
-  IntervalRef interval = malloc(sizeof(Interval));
+  IntervalRef interval = malloc(sizeof(struct Interval));
   GUARD_NOT_NULL(interval, "Failed to allocate Interval");
-  memset(interval, 0, sizeof(Interval));
+  memset(interval, 0, sizeof(struct Interval));
   interval->handler = handler;
   interval->context = context;
   interval->timer = app_timer_register(INTERVAL_MS, prv_timer_callback, interval);

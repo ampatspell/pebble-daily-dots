@@ -2,7 +2,6 @@
 
 #include "ui_dots.h"
 
-typedef struct Ui Ui;
 typedef struct Ui *UiRef;
 
 typedef struct {

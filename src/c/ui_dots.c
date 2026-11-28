@@ -31,9 +31,9 @@ static void prv_update_proc(Layer *layer, GContext *ctx) {
 }
 
 UiDotsRef ui_dots_init(Layer *parent) {
-  UiDotsRef ui_dots = malloc(sizeof(UiDots));
+  UiDotsRef ui_dots = malloc(sizeof(struct UiDots));
   GUARD_NOT_NULL(ui_dots, "Failed to allocate UiDots");
-  memset(ui_dots, 0, sizeof(UiDots));
+  memset(ui_dots, 0, sizeof(struct UiDots));
 
   ui_dots->layer = layer_create_with_data(layer_get_bounds(parent), sizeof(UiDotsRef));
   *(UiDotsRef *)layer_get_data(ui_dots->layer) = ui_dots;

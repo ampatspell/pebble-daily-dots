@@ -2,7 +2,6 @@
 
 #include <pebble.h>
 
-typedef struct UiWindow UiWindow;
 typedef struct UiWindow *UiWindowRef;
 
 typedef struct {

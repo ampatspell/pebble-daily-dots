@@ -2,7 +2,6 @@
 
 #include <pebble.h>
 
-typedef struct UiDots UiDots;
 typedef struct UiDots *UiDotsRef;
 
 UiDotsRef ui_dots_init(Layer *parent);
