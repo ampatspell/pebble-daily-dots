@@ -6,6 +6,7 @@ Monorepo for a set of Pebble projects written in C with the Pebble SDK.
 
 ```
 watchface/       "Day dots" watchface (C + TypeScript PebbleKit JS via pkts)
+app/             "Day app" companion watchapp (same setup)
 tools/qemu       Emulator wrapper for a sharp 2x window on macOS (see below)
 AGENTS.md        Instructions for coding agents, shared by every project
 CLAUDE.md        Claude Code entry point (includes AGENTS.md)

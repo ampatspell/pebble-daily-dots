@@ -7,7 +7,7 @@ alwaysApply: true
 This repo is a monorepo of Pebble smartwatch projects written in C using the Pebble SDK. Each top-level project folder is a standalone Pebble project with its own `package.json`, `wscript`, `src/`, `node_modules/` and `build/`:
 
 - `watchface/`: the "Day dots" watchface (C, plus TypeScript PebbleKit JS built with pkts).
-- A companion Pebble app will be added as another project folder.
+- `app/`: the "Day app" companion watchapp (same setup as `watchface/`).
 
 Shared at the repo root: these instructions (`AGENTS.md`, included by `CLAUDE.md`), `.clang-format`, `.vscode/`, `.gitignore` and `tools/qemu` (the emulator wrapper).
 
@@ -93,13 +93,14 @@ watchface/             - watchface project
   tsconfig.json        - TypeScript config (extends pkts)
   src/c/               - C sources
   src/ts/              - PebbleKit JS in TypeScript (compiled by pkts into src/ts-build/)
+app/                   - companion watchapp project, same layout as watchface/
 ```
 
 New projects go next to `watchface/` and follow the same layout. Their `npm run emulator` script should set `PEBBLE_QEMU_PATH=../tools/qemu`.
 
 ## Configuration
 
-Whether a project is a watchface or an app is set by `pebble.watchapp.watchface` in its `package.json` (`true` for `watchface/`).
+Whether a project is a watchface or an app is set by `pebble.watchapp.watchface` in its `package.json` (`true` for `watchface/`, `false` for `app/`).
 
 ## Architecture
 
@@ -109,6 +110,8 @@ The C code is split into modules with opaque types (`<Name>Ref`, `<name>_init` /
 2. `app.c` owns every module and connects their handlers.
 3. `ui.c` owns the window and the UI components (`ui_dots`, `ui_clock`).
 4. Service and state modules: `ticker` (minute ticks), `interval` (1 s timer), `messages` (AppMessage) and `start` (persisted start time from the phone).
+
+`app/` follows the same structure: `main.c`, `app.c` (currently owns one window via `window.c`) and `util.h`. `util.h` and `window.c` are copies of the watchface's; keep them in sync, or move them into a shared folder once they start to diverge.
 
 ## SDK Documentation
 
