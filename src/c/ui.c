@@ -1,4 +1,5 @@
 #include "ui.h"
+#include "ui_clock.h"
 #include "ui_dots.h"
 #include "util.h"
 #include "window.h"
@@ -7,6 +8,7 @@
 struct Ui {
   UiWindowRef window;
   UiDotsRef dots;
+  UiClockRef clock;
   UiHandlers handlers;
   void *context;
 };
@@ -22,6 +24,12 @@ static void prv_window_load(Layer *root, void *context) {
       .faded = GColorLightGray,
       .background = GColorWhite,
   });
+  ui->clock = ui_clock_init((UiClockOptions){
+      .parent = root,
+      .size = 3,
+      .gap = 1,
+      .foreground = GColorBlack,
+  });
   if (ui->handlers.load) {
     ui->handlers.load(ui->context);
   }
@@ -32,6 +40,8 @@ static void prv_window_unload(void *context) {
   if (ui->handlers.unload) {
     ui->handlers.unload(ui->context);
   }
+  ui_clock_deinit(ui->clock);
+  ui->clock = NULL;
   ui_dots_deinit(ui->dots);
   ui->dots = NULL;
 }
@@ -64,4 +74,11 @@ UiDotsRef ui_get_dots(UiRef ui) {
     return NULL;
   }
   return ui->dots;
+}
+
+UiClockRef ui_get_clock(UiRef ui) {
+  if (!ui) {
+    return NULL;
+  }
+  return ui->clock;
 }
