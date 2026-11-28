@@ -22,6 +22,11 @@ macOS stretches that window smoothly, so the watch pixels look blurry.
   ⌘Q and other shortcuts to the watch instead of macOS), and confirms Cocoa's
   "Are you sure you want to quit QEMU?" dialog, so ⌘Q quits straight away.
 
+`tools/qemu` is a symlink to `~/.claude/skills/pebble/qemu`, the copy kept in a
+personal Claude Code skill. On a machine without that skill the link is broken:
+replace it with a copy of the script, or unset `PEBBLE_QEMU_PATH` to use the
+stock emulator.
+
 `npm run emulator` uses the wrapper: it sets `PEBBLE_QEMU_PATH=./tools/qemu`,
 then builds and installs on emery with logs. To use the wrapper with plain
 `pebble` commands, set the variable yourself from the repo root:
