@@ -9,7 +9,21 @@ struct App {
   UiRef ui;
   IntervalRef interval;
   TickerRef ticker;
+  time_t start; // from phone, Unix seconds; 0 until first message
 };
+
+static void prv_inbox_received(DictionaryIterator *iter, void *context) {
+  AppRef app = context;
+  Tuple *start = dict_find(iter, MESSAGE_KEY_start);
+  if (start) {
+    app->start = (time_t)start->value->int32;
+    APP_LOG(APP_LOG_LEVEL_INFO, "start = %ld", (long)app->start);
+  }
+}
+
+static void prv_inbox_dropped(AppMessageResult reason, void *context) {
+  LOG_ERROR("Inbox dropped: %d", (int)reason);
+}
 
 static void prv_interval_tick(void *context) {
   AppRef app = context;
@@ -46,6 +60,11 @@ AppRef app_init(void) {
           .unload = prv_ui_unload,
       },
       app);
+
+  app_message_set_context(app);
+  app_message_register_inbox_received(prv_inbox_received);
+  app_message_register_inbox_dropped(prv_inbox_dropped);
+  app_message_open(64, 0);
   return app;
 }
 
@@ -53,6 +72,7 @@ void app_deinit(AppRef app) {
   if (!app) {
     return;
   }
+  app_message_deregister_callbacks();
   ui_deinit(app->ui);
   free(app);
 }
