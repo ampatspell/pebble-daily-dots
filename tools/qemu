@@ -1,0 +1,77 @@
+#!/bin/bash
+# Wrapper for qemu-pebble, used via PEBBLE_QEMU_PATH (pebble-tool always picks `-display sdl`,
+# which macOS upscales with blur on Retina).
+#
+# - Swaps the SDL display for Cocoa with nearest-neighbour scaling (sharp pixels).
+# - Resizes the window to an exact integer zoom (PEBBLE_QEMU_ZOOM, default 2) once it appears.
+# - Releases Cocoa's mouse/keyboard grab so ⌘Q and other shortcuts keep working, and skips the
+#   quit confirmation.
+#   Both need Accessibility permission for the app that runs `pebble` (System Events).
+
+REAL="$HOME/Library/Application Support/Pebble SDK/SDKs/current/toolchain/bin/qemu-pebble"
+ZOOM="${PEBBLE_QEMU_ZOOM:-2}"
+TITLE_BAR=32 # pt
+
+args=()
+machine=""
+prev=""
+for a in "$@"; do
+  case "$a" in
+    sdl | sdl,*) a="cocoa,zoom-to-fit=on,zoom-interpolation=off,show-cursor=on" ;;
+  esac
+  [ "$prev" = "-machine" ] && machine="$a"
+  args+=("$a")
+  prev="$a"
+done
+
+# `--version` and other non-emulator calls: no window to resize.
+if [ -z "$machine" ]; then
+  exec "$REAL" "${args[@]}"
+fi
+
+case "$machine" in
+  *emery* | pebble-robert-bb) w=200 h=228 ;;
+  *gabbro*) w=260 h=260 ;;
+  pebble-s4-bb) w=180 h=180 ;; # chalk
+  *) w=144 h=168 ;;            # aplite, basalt, diorite, flint
+esac
+
+# exec keeps this PID for qemu, so the helper can find the window by PID. One osascript runs for
+# qemu's lifetime:
+# 1. Resizes the window once it appears.
+# 2. Releases the input grab whenever it engages. Cocoa grabs mouse and keyboard on launch and on
+#    every click (the Pebble machines have no absolute pointer), which sends ⌘Q etc. to the guest.
+#    Ungrabbed, keys still reach the emulator and ⌘ shortcuts go back to macOS. The grab shows in
+#    the title ("Press ⌃⌥G to release Mouse"); ⌃⌥G is key code 5 with control+option.
+# 3. Confirms Cocoa's "Are you sure you want to quit QEMU?" dialog, so ⌘Q quits at once like SDL.
+pid=$$
+osascript >/dev/null 2>&1 </dev/null <<EOF &
+tell application "System Events"
+  repeat 50 times
+    try
+      set size of window 1 of (first process whose unix id is $pid) to {$((w * ZOOM)), $((h * ZOOM + TITLE_BAR))}
+      exit repeat
+    end try
+    delay 0.2
+  end repeat
+  repeat
+    try
+      set p to first process whose unix id is $pid
+    on error
+      exit repeat
+    end try
+    try
+      if frontmost of p and (name of window 1 of p) contains "release Mouse" then
+        key code 5 using {control down, option down}
+      end if
+    end try
+    try
+      if exists button "Quit" of window 1 of p then click button "Quit" of window 1 of p
+    end try
+    delay 0.3
+  end repeat
+end tell
+EOF
+disown
+
+exec "$REAL" "${args[@]}"
