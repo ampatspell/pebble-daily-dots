@@ -14,7 +14,7 @@ struct UiDots {
 };
 
 static void prv_update_proc(Layer *layer, GContext *ctx) {
-  UiDots *ui_dots = *(UiDots **)layer_get_data(layer);
+  UiDotsRef ui_dots = *(UiDotsRef *)layer_get_data(layer);
   GRect bounds = layer_get_bounds(layer);
   uint16_t index = 0;
 
@@ -30,20 +30,20 @@ static void prv_update_proc(Layer *layer, GContext *ctx) {
   }
 }
 
-UiDots *ui_dots_init(Layer *parent) {
-  UiDots *ui_dots = malloc(sizeof(UiDots));
+UiDotsRef ui_dots_init(Layer *parent) {
+  UiDotsRef ui_dots = malloc(sizeof(UiDots));
   GUARD_NOT_NULL(ui_dots, "Failed to allocate UiDots");
   memset(ui_dots, 0, sizeof(UiDots));
 
-  ui_dots->layer = layer_create_with_data(layer_get_bounds(parent), sizeof(UiDots *));
-  *(UiDots **)layer_get_data(ui_dots->layer) = ui_dots;
+  ui_dots->layer = layer_create_with_data(layer_get_bounds(parent), sizeof(UiDotsRef));
+  *(UiDotsRef *)layer_get_data(ui_dots->layer) = ui_dots;
   layer_set_update_proc(ui_dots->layer, prv_update_proc);
   layer_add_child(parent, ui_dots->layer);
 
   return ui_dots;
 }
 
-void ui_dots_deinit(UiDots *ui_dots) {
+void ui_dots_deinit(UiDotsRef ui_dots) {
   if (!ui_dots) {
     return;
   }
@@ -51,14 +51,14 @@ void ui_dots_deinit(UiDots *ui_dots) {
   free(ui_dots);
 }
 
-uint16_t ui_dots_get_count(UiDots *ui_dots) {
+uint16_t ui_dots_get_count(UiDotsRef ui_dots) {
   if (!ui_dots) {
     return 0;
   }
   return ui_dots->count;
 }
 
-void ui_dots_set_count(UiDots *ui_dots, uint16_t count) {
+void ui_dots_set_count(UiDotsRef ui_dots, uint16_t count) {
   if (!ui_dots || ui_dots->count == count) {
     return;
   }

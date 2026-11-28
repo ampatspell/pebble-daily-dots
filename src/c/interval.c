@@ -11,7 +11,7 @@ struct Interval {
 };
 
 static void prv_timer_callback(void *data) {
-  Interval *interval = data;
+  IntervalRef interval = data;
   // Reschedule before calling the handler so the handler may safely call interval_deinit().
   interval->timer = app_timer_register(INTERVAL_MS, prv_timer_callback, interval);
   if (interval->handler) {
@@ -19,8 +19,8 @@ static void prv_timer_callback(void *data) {
   }
 }
 
-Interval *interval_init(IntervalHandler handler, void *context) {
-  Interval *interval = malloc(sizeof(Interval));
+IntervalRef interval_init(IntervalHandler handler, void *context) {
+  IntervalRef interval = malloc(sizeof(Interval));
   GUARD_NOT_NULL(interval, "Failed to allocate Interval");
   memset(interval, 0, sizeof(Interval));
   interval->handler = handler;
@@ -29,7 +29,7 @@ Interval *interval_init(IntervalHandler handler, void *context) {
   return interval;
 }
 
-void interval_deinit(Interval *interval) {
+void interval_deinit(IntervalRef interval) {
   if (!interval) {
     return;
   }

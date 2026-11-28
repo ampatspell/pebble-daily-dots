@@ -9,21 +9,21 @@ struct UiWindow {
 };
 
 static void prv_window_load(Window *window) {
-  UiWindow *ui_window = window_get_user_data(window);
+  UiWindowRef ui_window = window_get_user_data(window);
   if (ui_window->handlers.load) {
     ui_window->handlers.load(window_get_root_layer(window), ui_window->context);
   }
 }
 
 static void prv_window_unload(Window *window) {
-  UiWindow *ui_window = window_get_user_data(window);
+  UiWindowRef ui_window = window_get_user_data(window);
   if (ui_window->handlers.unload) {
     ui_window->handlers.unload(ui_window->context);
   }
 }
 
-UiWindow *ui_window_init(UiWindowHandlers handlers, void *context) {
-  UiWindow *ui_window = malloc(sizeof(UiWindow));
+UiWindowRef ui_window_init(UiWindowHandlers handlers, void *context) {
+  UiWindowRef ui_window = malloc(sizeof(UiWindow));
   GUARD_NOT_NULL(ui_window, "Failed to allocate UiWindow");
   memset(ui_window, 0, sizeof(UiWindow));
   ui_window->handlers = handlers;
@@ -40,7 +40,7 @@ UiWindow *ui_window_init(UiWindowHandlers handlers, void *context) {
   return ui_window;
 }
 
-void ui_window_deinit(UiWindow *ui_window) {
+void ui_window_deinit(UiWindowRef ui_window) {
   if (!ui_window) {
     return;
   }

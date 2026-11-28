@@ -1,6 +1,7 @@
 #pragma once
 
 typedef struct App App;
+typedef struct App *AppRef;
 
-App *app_init(void);
-void app_deinit(App *app);
+AppRef app_init(void);
+void app_deinit(AppRef app);

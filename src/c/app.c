@@ -5,29 +5,29 @@
 #include <pebble.h>
 
 struct App {
-  Ui *ui;
-  Interval *interval;
+  UiRef ui;
+  IntervalRef interval;
 };
 
 static void prv_interval_tick(void *context) {
-  App *app = context;
-  UiDots *dots = ui_get_dots(app->ui);
+  AppRef app = context;
+  UiDotsRef dots = ui_get_dots(app->ui);
   ui_dots_set_count(dots, ui_dots_get_count(dots) + 1);
 }
 
 static void prv_ui_load(void *context) {
-  App *app = context;
+  AppRef app = context;
   app->interval = interval_init(prv_interval_tick, app);
 }
 
 static void prv_ui_unload(void *context) {
-  App *app = context;
+  AppRef app = context;
   interval_deinit(app->interval);
   app->interval = NULL;
 }
 
-App *app_init(void) {
-  App *app = malloc(sizeof(App));
+AppRef app_init(void) {
+  AppRef app = malloc(sizeof(App));
   GUARD_NOT_NULL(app, "Failed to allocate App");
   memset(app, 0, sizeof(App));
   app->ui = ui_init(
@@ -39,7 +39,7 @@ App *app_init(void) {
   return app;
 }
 
-void app_deinit(App *app) {
+void app_deinit(AppRef app) {
   if (!app) {
     return;
   }

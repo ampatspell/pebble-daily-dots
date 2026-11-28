@@ -3,8 +3,9 @@
 #include <pebble.h>
 
 typedef struct Interval Interval;
+typedef struct Interval *IntervalRef;
 
 typedef void (*IntervalHandler)(void *context);
 
-Interval *interval_init(IntervalHandler handler, void *context);
-void interval_deinit(Interval *interval);
+IntervalRef interval_init(IntervalHandler handler, void *context);
+void interval_deinit(IntervalRef interval);

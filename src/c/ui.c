@@ -5,14 +5,14 @@
 #include <pebble.h>
 
 struct Ui {
-  UiWindow *window;
-  UiDots *dots;
+  UiWindowRef window;
+  UiDotsRef dots;
   UiHandlers handlers;
   void *context;
 };
 
 static void prv_window_load(Layer *root, void *context) {
-  Ui *ui = context;
+  UiRef ui = context;
   ui->dots = ui_dots_init(root);
   if (ui->handlers.load) {
     ui->handlers.load(ui->context);
@@ -20,7 +20,7 @@ static void prv_window_load(Layer *root, void *context) {
 }
 
 static void prv_window_unload(void *context) {
-  Ui *ui = context;
+  UiRef ui = context;
   if (ui->handlers.unload) {
     ui->handlers.unload(ui->context);
   }
@@ -28,8 +28,8 @@ static void prv_window_unload(void *context) {
   ui->dots = NULL;
 }
 
-Ui *ui_init(UiHandlers handlers, void *context) {
-  Ui *ui = malloc(sizeof(Ui));
+UiRef ui_init(UiHandlers handlers, void *context) {
+  UiRef ui = malloc(sizeof(Ui));
   GUARD_NOT_NULL(ui, "Failed to allocate Ui");
   memset(ui, 0, sizeof(Ui));
   ui->handlers = handlers;
@@ -43,7 +43,7 @@ Ui *ui_init(UiHandlers handlers, void *context) {
   return ui;
 }
 
-void ui_deinit(Ui *ui) {
+void ui_deinit(UiRef ui) {
   if (!ui) {
     return;
   }
@@ -51,7 +51,7 @@ void ui_deinit(Ui *ui) {
   free(ui);
 }
 
-UiDots *ui_get_dots(Ui *ui) {
+UiDotsRef ui_get_dots(UiRef ui) {
   if (!ui) {
     return NULL;
   }
