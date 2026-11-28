@@ -6,6 +6,9 @@ struct UiDots {
   Layer *layer;
   UiDotsOptions options;
   uint16_t count;
+  uint16_t total;
+  time_t start;
+  time_t now;
   // Pre-rendered pixel lines (8-bit framebuffer) for a full row of highlighted / faded dots.
   // A dot line on screen is always a prefix of row_highlight followed by a suffix of row_faded.
   int16_t width;
@@ -115,6 +118,11 @@ UiDotsRef ui_dots_init(UiDotsOptions options) {
     GUARD_NOT_NULL(NULL, "Failed to allocate UiDots rows");
   }
 
+  int16_t pitch = prv_pitch(&options);
+  int16_t cols = (bounds.size.w + pitch - 1) / pitch;
+  int16_t rows = (bounds.size.h + pitch - 1) / pitch;
+  ui_dots->total = (uint16_t)MIN((int32_t)cols * rows, UINT16_MAX);
+
   ui_dots->layer = layer_create_with_data(bounds, sizeof(UiDotsRef));
   *(UiDotsRef *)layer_get_data(ui_dots->layer) = ui_dots;
   layer_set_update_proc(ui_dots->layer, prv_update_proc);
@@ -146,4 +154,43 @@ void ui_dots_set_count(UiDotsRef ui_dots, uint16_t count) {
   }
   ui_dots->count = count;
   layer_mark_dirty(ui_dots->layer);
+}
+
+uint16_t ui_dots_get_total(UiDotsRef ui_dots) {
+  if (!ui_dots) {
+    return 0;
+  }
+  return ui_dots->total;
+}
+
+static void prv_update_count(UiDotsRef ui_dots) {
+  if (!ui_dots->start || !ui_dots->now || ui_dots->options.duration == 0) {
+    return;
+  }
+  int64_t elapsed = (int64_t)ui_dots->now - (int64_t)ui_dots->start;
+  elapsed = CLAMP(elapsed, 0, (int64_t)ui_dots->options.duration);
+  ui_dots_set_count(ui_dots, (uint16_t)(ui_dots->total * elapsed / ui_dots->options.duration));
+}
+
+void ui_dots_set_start(UiDotsRef ui_dots, time_t start) {
+  if (!ui_dots || ui_dots->start == start) {
+    return;
+  }
+  ui_dots->start = start;
+  prv_update_count(ui_dots);
+}
+
+time_t ui_dots_get_start(UiDotsRef ui_dots) {
+  if (!ui_dots) {
+    return 0;
+  }
+  return ui_dots->start;
+}
+
+void ui_dots_set_time(UiDotsRef ui_dots, time_t now) {
+  if (!ui_dots) {
+    return;
+  }
+  ui_dots->now = now;
+  prv_update_count(ui_dots);
 }

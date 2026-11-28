@@ -6,7 +6,8 @@
 typedef struct Ui *UiRef;
 
 typedef struct {
-  void (*load)(void *context);
+  // Called during ui_init (the window loads synchronously), before ui_init has returned `ui`.
+  void (*load)(UiRef ui, void *context);
   void (*unload)(void *context);
 } UiHandlers;
 

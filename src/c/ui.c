@@ -23,6 +23,7 @@ static void prv_window_load(Layer *root, void *context) {
       .highlight = GColorBlack,
       .faded = GColorLightGray,
       .background = GColorWhite,
+      .duration = 16 * SECONDS_PER_HOUR,
   });
   ui->clock = ui_clock_init((UiClockOptions){
       .parent = root,
@@ -31,7 +32,7 @@ static void prv_window_load(Layer *root, void *context) {
       .foreground = GColorBlack,
   });
   if (ui->handlers.load) {
-    ui->handlers.load(ui->context);
+    ui->handlers.load(ui, ui->context);
   }
 }
 

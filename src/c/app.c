@@ -1,6 +1,7 @@
 #include "app.h"
 #include "interval.h"
 #include "messages.h"
+#include "start.h"
 #include "ticker.h"
 #include "ui.h"
 #include "util.h"
@@ -11,18 +12,35 @@ struct App {
   IntervalRef interval;
   TickerRef ticker;
   MessagesRef messages;
-  time_t start; // from phone, Unix seconds; 0 until first message
+  StartRef start;
 };
 
-static void prv_start(time_t start, void *context) {
+static void prv_update_dots(AppRef app, UiRef ui) {
+  UiDotsRef dots = ui_get_dots(ui);
+  ui_dots_set_start(dots, start_get(app->start));
+  ui_dots_set_time(dots, time(NULL));
+}
+
+static void prv_start_changed(time_t start, void *context) {
   AppRef app = context;
-  app->start = start;
+  LOG_INFO("start changed = %ld", (long)start);
+  prv_update_dots(app, app->ui);
+}
+
+static void prv_message_start(time_t start, void *context) {
+  AppRef app = context;
+  start_set(app->start, start);
 }
 
 static void prv_interval_tick(void *context) {
   AppRef app = context;
   UiDotsRef dots = ui_get_dots(app->ui);
-  ui_dots_set_count(dots, ui_dots_get_count(dots) + 1);
+  if (ui_dots_get_start(dots)) {
+    ui_dots_set_time(dots, time(NULL));
+  } else {
+    // No start yet: keep the placeholder animation.
+    ui_dots_set_count(dots, ui_dots_get_count(dots) + 1);
+  }
 }
 
 static void prv_minute_tick(struct tm *time, void *context) {
@@ -30,8 +48,9 @@ static void prv_minute_tick(struct tm *time, void *context) {
   ui_clock_set_time(ui_get_clock(app->ui), time);
 }
 
-static void prv_ui_load(void *context) {
+static void prv_ui_load(UiRef ui, void *context) {
   AppRef app = context;
+  prv_update_dots(app, ui);
   app->ticker = ticker_init(MINUTE_UNIT, prv_minute_tick, app);
   app->interval = interval_init(prv_interval_tick, app);
 }
@@ -48,6 +67,8 @@ AppRef app_init(void) {
   AppRef app = malloc(sizeof(struct App));
   GUARD_NOT_NULL(app, "Failed to allocate App");
   memset(app, 0, sizeof(struct App));
+  // Before ui_init: the window loads synchronously there and reads the start time.
+  app->start = start_init(prv_start_changed, app);
   app->ui = ui_init(
       (UiHandlers){
           .load = prv_ui_load,
@@ -57,7 +78,7 @@ AppRef app_init(void) {
 
   app->messages = messages_init(
       (MessagesHandlers){
-          .start = prv_start,
+          .start = prv_message_start,
       },
       app);
   messages_request_start(app->messages);
@@ -69,6 +90,7 @@ void app_deinit(AppRef app) {
     return;
   }
   messages_deinit(app->messages);
+  start_deinit(app->start);
   ui_deinit(app->ui);
   free(app);
 }
