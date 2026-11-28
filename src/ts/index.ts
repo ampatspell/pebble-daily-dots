@@ -31,7 +31,7 @@ async function sendState() {
     await PebbleTS.sendAppMessage({
       start: Math.floor(Date.parse(state.start) / 1000), // Unix seconds
     });
-    console.log("sendState ok");
+    console.log("sendState succeeded");
   } catch (e) {
     console.log("sendState failed: " + JSON.stringify(e));
   }
@@ -39,5 +39,5 @@ async function sendState() {
 
 Pebble.addEventListener("ready", () => {
   sendState();
-  setInterval(sendState, REFRESH_MS);
+  setInterval(() => sendState(), REFRESH_MS);
 });
