@@ -5,8 +5,8 @@
 typedef struct Messages *MessagesRef;
 
 typedef struct {
-  // Phone sent state. `start` is Unix seconds.
-  void (*state)(time_t start, void *context);
+  // Phone sent `start` (Unix seconds).
+  void (*start)(time_t start, void *context);
 } MessagesHandlers;
 
 // Wraps AppMessage: opens it, decodes inbox messages into handler calls and builds outbox messages.
@@ -15,6 +15,6 @@ typedef struct {
 MessagesRef messages_init(MessagesHandlers handlers, void *context);
 void messages_deinit(MessagesRef messages);
 
-// Ask the phone to send state. Fails harmlessly (logged) if the phone's JS isn't running yet; JS
-// pushes state on `ready` in that case.
-void messages_request_state(MessagesRef messages);
+// Ask the phone to send `start`. Fails harmlessly (logged) if the phone's JS isn't running yet; JS
+// pushes `start` on `ready` in that case.
+void messages_request_start(MessagesRef messages);

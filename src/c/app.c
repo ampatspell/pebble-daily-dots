@@ -14,7 +14,7 @@ struct App {
   time_t start; // from phone, Unix seconds; 0 until first message
 };
 
-static void prv_state(time_t start, void *context) {
+static void prv_start(time_t start, void *context) {
   AppRef app = context;
   app->start = start;
 }
@@ -57,10 +57,10 @@ AppRef app_init(void) {
 
   app->messages = messages_init(
       (MessagesHandlers){
-          .state = prv_state,
+          .start = prv_start,
       },
       app);
-  messages_request_state(app->messages);
+  messages_request_start(app->messages);
   return app;
 }
 

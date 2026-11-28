@@ -13,7 +13,9 @@ class API {
   }
 
   async loadState() {
-    return this.state;
+    return {
+      start: Math.floor(Date.parse(this.state.start) / 1000) // Unix seconds
+    }
   }
 
   async updateState(next: State) {
@@ -23,28 +25,38 @@ class API {
 
 const api = new API();
 
-const REFRESH_MS = 15 * 60 * 1000;
-
-async function sendState() {
+async function sendMessage(cb: () => Promise<Record<string,unknown>>) {
+  let message: Record<string, unknown>;
   try {
-    const state = await api.loadState();
-    await PebbleTS.sendAppMessage({
-      start: Math.floor(Date.parse(state.start) / 1000), // Unix seconds
-    });
-    console.log("sendState succeeded");
+    message = await cb();
   } catch (e) {
-    console.log("sendState failed: " + JSON.stringify(e));
+    console.log("sendMessage prepare failed", JSON.stringify(e));
+    return;
+  }
+  try {
+    await PebbleTS.sendAppMessage(message);
+    console.log("sendMessage succeeded", message);
+  } catch (e) {
+    console.log("sendMessage failed", message, JSON.stringify(e));
   }
 }
 
+async function sendStart() {
+  await sendMessage(async () => {
+    const state = await api.loadState();
+    return {
+      start: state.start,
+    }
+  })
+}
+
 Pebble.addEventListener("ready", () => {
-  sendState();
-  setInterval(() => sendState(), REFRESH_MS);
+  sendStart();
 });
 
 // The watch asks for state when it (re)starts, in case JS was already running and missed it.
 Pebble.addEventListener("appmessage", (e) => {
-  if (e.payload.requestState !== undefined) {
-    sendState();
+  if (e.payload.requestStart !== undefined) {
+    sendStart();
   }
 });

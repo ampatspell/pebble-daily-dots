@@ -15,12 +15,17 @@ static MessagesRef s_messages;
 static void prv_inbox_received(DictionaryIterator *iter, void *context) {
   MessagesRef messages = context;
   Tuple *start = dict_find(iter, MESSAGE_KEY_start);
-  if (start) {
-    time_t value = (time_t)start->value->int32;
-    APP_LOG(APP_LOG_LEVEL_INFO, "start = %ld", (long)value);
-    if (messages->handlers.state) {
-      messages->handlers.state(value, messages->context);
-    }
+  if (!start) {
+    return;
+  }
+  if (start->type != TUPLE_INT || start->length != sizeof(int32_t)) {
+    LOG_ERROR("Bad start: type %d, length %d", (int)start->type, (int)start->length);
+    return;
+  }
+  time_t value = (time_t)start->value->int32;
+  LOG_INFO("start = %ld", (long)value);
+  if (messages->handlers.start) {
+    messages->handlers.start(value, messages->context);
   }
 }
 
@@ -64,19 +69,19 @@ void messages_deinit(MessagesRef messages) {
   free(messages);
 }
 
-void messages_request_state(MessagesRef messages) {
+void messages_request_start(MessagesRef messages) {
   if (!messages) {
     return;
   }
   DictionaryIterator *out;
   AppMessageResult result = app_message_outbox_begin(&out);
   if (result != APP_MSG_OK) {
-    LOG_ERROR("requestState begin failed: %d", (int)result);
+    LOG_ERROR("requestStart begin failed: %d", (int)result);
     return;
   }
-  dict_write_uint8(out, MESSAGE_KEY_requestState, 1);
+  dict_write_uint8(out, MESSAGE_KEY_requestStart, 1);
   result = app_message_outbox_send();
   if (result != APP_MSG_OK) {
-    LOG_ERROR("requestState send failed: %d", (int)result);
+    LOG_ERROR("requestStart send failed: %d", (int)result);
   }
 }
