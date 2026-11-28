@@ -29,8 +29,6 @@ TickerRef ticker_init(TimeUnits units, TickerHandler handler, void *context) {
   ticker->context = context;
   s_ticker = ticker;
 
-  time_t now = time(NULL);
-  prv_tick(localtime(&now), units);
   tick_timer_service_subscribe(units, prv_tick);
   return ticker;
 }
