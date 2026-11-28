@@ -1,5 +1,5 @@
-#include <pebble.h>
 #include "app.h"
+#include <pebble.h>
 
 int main(void) {
   App *app = app_init();
