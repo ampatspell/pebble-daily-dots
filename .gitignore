@@ -1,6 +1,8 @@
 .DS_Store
-.lock-waf_darwin_build
-/build
-/node_modules
-/screenshot.png
-/src/ts-build
+
+# Per Pebble project (watchface/, app/, …)
+build/
+node_modules/
+**/src/ts-build/
+.lock-waf_*
+screenshot.png

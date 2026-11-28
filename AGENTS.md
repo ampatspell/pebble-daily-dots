@@ -4,7 +4,14 @@ alwaysApply: true
 
 ## Project Overview
 
-This is a Pebble smartwatch application written in C using the Pebble SDK.
+This repo is a monorepo of Pebble smartwatch projects written in C using the Pebble SDK. Each top-level project folder is a standalone Pebble project with its own `package.json`, `wscript`, `src/`, `node_modules/` and `build/`:
+
+- `watchface/`: the "Day dots" watchface (C, plus TypeScript PebbleKit JS built with pkts).
+- A companion Pebble app will be added as another project folder.
+
+Shared at the repo root: these instructions (`AGENTS.md`, included by `CLAUDE.md`), `.clang-format`, `.vscode/`, `.gitignore` and `tools/qemu` (the emulator wrapper).
+
+**Run `pebble` and `npm` commands from inside the project folder** (e.g. `cd watchface`), not from the repo root. Paths below such as `src/c/main.c`, `package.json` and `wscript` are relative to the project folder.
 
 If the `pebble` skill is available (Claude Code), use it for C module style (opaque types, init/deinit, handlers), PebbleKit JS in TypeScript with pkts, and the emulator (the `tools/qemu` wrapper, capturing the window).
 
@@ -48,6 +55,7 @@ Always build with `DEV=1 pebble build` during development. `wscript` reads the `
 After every change, build, install, look at the result and read the logs. Do not stop at a successful build.
 
 ```bash
+cd watchface                              # or whichever project you changed
 DEV=1 pebble build
 pebble install --emulator emery --logs   # streams APP_LOG output; Ctrl-C once the app is up
 pebble screenshot --scale 6 --no-open screenshot.png   # then view screenshot.png
@@ -59,7 +67,7 @@ pebble screenshot --scale 6 --no-open screenshot.png   # check the new state
 
 Only keep a connection open (`pebble logs`, `--logs`) while you actually need its output. On a physical watch (`--phone` / `--cloudpebble`), an open log stream keeps Bluetooth active and drains the battery of the watch and phone. Leave out `--logs` when you only need to install, and stop any log stream as soon as you have what you need.
 
-Repeat with `--emulator <platform>` for each platform in `targetPlatforms` in package.json. Round displays (chalk, gabbro) and the smaller aplite/diorite screens need their own check.
+Repeat with `--emulator <platform>` for each platform in `targetPlatforms` in the project's package.json. Round displays (chalk, gabbro) and the smaller aplite/diorite screens need their own check.
 
 ### Headless Environments
 
@@ -76,22 +84,31 @@ The `--vnc` flag enables a VNC-based display backend that doesn't require X11.
 ## Project Structure
 
 ```
-src/c/           - C source files for the watchapp
-src/pkjs/        - PebbleKitJS files (currently empty)
-worker_src/c/    - Worker source files (optional, not present)
-resources/       - Images, fonts, and other resources (not present)
+AGENTS.md, CLAUDE.md   - shared agent instructions
+.clang-format          - shared C formatting
+tools/qemu             - emulator wrapper (sharp 2x window on macOS); see README.md
+watchface/             - watchface project
+  package.json         - Pebble metadata (UUID, platforms, message keys) and npm scripts
+  wscript              - build rules (DEV define, runs pkts, bundles src/ts-build)
+  tsconfig.json        - TypeScript config (extends pkts)
+  src/c/               - C sources
+  src/ts/              - PebbleKit JS in TypeScript (compiled by pkts into src/ts-build/)
 ```
+
+New projects go next to `watchface/` and follow the same layout. Their `npm run emulator` script should set `PEBBLE_QEMU_PATH=../tools/qemu`.
+
 ## Configuration
 
-By default, this project is initialized as a watchface. To make it an app, replace "watchface": true with "watchface": false in package.json.
+Whether a project is a watchface or an app is set by `pebble.watchapp.watchface` in its `package.json` (`true` for `watchface/`).
 
 ## Architecture
 
-The application follows the standard Pebble app architecture:
+The C code is split into modules with opaque types (`<Name>Ref`, `<name>_init` / `<name>_deinit`, handlers with a `void *context`). See the `pebble` skill for the conventions. In `watchface/`:
 
-1. **Main Entry Point**: `src/c` - The `main()` function initializes the app and starts the event loop
-2. **Window Management**: Single window app with text layer for displaying button press feedback
-3. **Event Handling**: Button click handlers registered via `prv_click_config_provider` for UP, DOWN, and SELECT buttons
+1. `main.c` creates the `App`, runs the event loop and destroys it.
+2. `app.c` owns every module and connects their handlers.
+3. `ui.c` owns the window and the UI components (`ui_dots`, `ui_clock`).
+4. Service and state modules: `ticker` (minute ticks), `interval` (1 s timer), `messages` (AppMessage) and `start` (persisted start time from the phone).
 
 ## SDK Documentation
 

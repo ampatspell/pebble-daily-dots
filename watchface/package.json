@@ -9,7 +9,7 @@
   "dependencies": {},
   "scripts": {
     "format": "clang-format --verbose -i **/**/*.c **/**/*.h",
-    "emulator": "export PEBBLE_QEMU_PATH=./tools/qemu && DEV=1 pebble build && pebble install --emulator emery --logs",
+    "emulator": "export PEBBLE_QEMU_PATH=../tools/qemu && DEV=1 pebble build && pebble install --emulator emery --logs",
     "build": "pkts build"
   },
   "pebble": {

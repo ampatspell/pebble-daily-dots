@@ -1,13 +1,26 @@
 # hello
 
-A Pebble watchapp/watchface written in C using the Pebble SDK.
+Monorepo for a set of Pebble projects written in C with the Pebble SDK.
 
-## Building & running
+## Layout
+
+```
+watchface/       "Day dots" watchface (C + TypeScript PebbleKit JS via pkts)
+tools/qemu       Emulator wrapper for a sharp 2x window on macOS (see below)
+AGENTS.md        Instructions for coding agents, shared by every project
+CLAUDE.md        Claude Code entry point (includes AGENTS.md)
+.clang-format    C formatting, shared (clang-format finds it from any subfolder)
+.vscode/         Editor settings for the whole repo
+```
+
+Each project is a standalone Pebble project with its own `package.json`,
+`wscript`, `node_modules/` and `build/`. Run `pebble` and `npm` commands from
+inside the project folder:
 
 ```sh
-pebble build                          # build for all targetPlatforms
-pebble install --emulator emery       # install on the emery emulator
-pebble install --phone <ip>           # install to a paired phone
+cd watchface
+npm install
+npm run emulator        # DEV build, install on emery with the wrapper below, stream logs
 ```
 
 ## Sharp emulator window (macOS, optional)
@@ -27,9 +40,10 @@ personal Claude Code skill. On a machine without that skill the link is broken:
 replace it with a copy of the script, or unset `PEBBLE_QEMU_PATH` to use the
 stock emulator.
 
-`npm run emulator` uses the wrapper: it sets `PEBBLE_QEMU_PATH=./tools/qemu`,
-then builds and installs on emery with logs. To use the wrapper with plain
-`pebble` commands, set the variable yourself from the repo root:
+Each project's `npm run emulator` uses the wrapper: it sets
+`PEBBLE_QEMU_PATH=../tools/qemu`, then builds and installs on emery with logs.
+To use the wrapper with plain `pebble` commands, set the variable yourself from
+the repo root:
 
 ```sh
 export PEBBLE_QEMU_PATH="$PWD/tools/qemu"
@@ -50,33 +64,6 @@ Notes:
 - ⌘Q quits without asking, the same as with SDL.
 - To go back to the stock emulator, run `pebble kill` and start it without
   `PEBBLE_QEMU_PATH` set (for example with `pebble install --emulator emery`).
-
-## Target platforms
-
-`targetPlatforms` in `package.json` controls which watches you build for. The
-modern Pebble hardware is **emery** (Pebble Time 2), **gabbro** (Pebble Round
-2), and **flint** (Pebble 2 Duo); the original Pebble platforms (aplite,
-basalt, chalk, diorite) are included by default for backwards compatibility.
-
-With `"flexible": true` beside it, `rect` and `round` build one binary for every
-display of that shape, in colour and in black and white, so the app also fills
-the display of watches newer than the SDK. Lay out from the window bounds rather
-than from a display size, and ask `platform_has_feature()` for what a watch has.
-Run `pebble doctor` to find what ties the source to one display.
-
-## Project layout
-
-```
-src/c/           C source for the watchapp
-src/pkjs/        PebbleKit JS (phone-side) source, if any
-worker_src/c/    Background worker source, if any
-resources/       Images, fonts, and other bundled resources
-package.json     Project metadata (UUID, platforms, resources, message keys)
-wscript          Build rules — usually no need to edit
-```
-
-By default this project is configured as a watchapp. To make it a watchface,
-set `pebble.watchapp.watchface` to `true` in `package.json`.
 
 ## Documentation
 
