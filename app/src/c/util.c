@@ -17,6 +17,17 @@ uint8_t bitmap_palette_size(const GBitmap *bitmap) {
   }
 }
 
+GBitmap *bitmap_create_recolorable(uint32_t resource_id) {
+  GBitmap *bitmap = gbitmap_create_with_resource(resource_id);
+  if (!bitmap) {
+    LOG_ERROR("Failed to load bitmap resource %lu", (unsigned long)resource_id);
+  } else if (!bitmap_palette_size(bitmap)) {
+    LOG_ERROR("Bitmap resource %lu is not palettized (format %d), it can't be recoloured", (unsigned long)resource_id,
+              (int)gbitmap_get_format(bitmap));
+  }
+  return bitmap;
+}
+
 void bitmap_recolor(GBitmap *bitmap, GColor color) {
   uint8_t count = bitmap_palette_size(bitmap);
   GColor *palette = count ? gbitmap_get_palette(bitmap) : NULL;

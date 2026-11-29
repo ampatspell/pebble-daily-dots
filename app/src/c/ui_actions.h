@@ -9,7 +9,7 @@ typedef struct {
                  // window's up/select/down buttons
 } UiActionsOptions;
 
-// A MenuLayer listing the app's actions. For now it has two placeholder rows, Sunrise and Sunset, each with its icon.
-// Create it in the window's load handler and destroy it in unload.
+// A MenuLayer listing the app's visible actions (ui_action_sunrise, ui_action_sunset). Select calls the row's
+// on_select. Create it in the window's load handler and destroy it in unload.
 UiActionsRef ui_actions_init(UiActionsOptions options);
 void ui_actions_deinit(UiActionsRef ui_actions);

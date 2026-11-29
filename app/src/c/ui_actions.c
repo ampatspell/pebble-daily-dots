@@ -1,45 +1,75 @@
 #include "ui_actions.h"
+#include "ui_action.h"
+#include "ui_action_sunrise.h"
+#include "ui_action_sunset.h"
 #include "util.h"
 #include <pebble.h>
 
-typedef struct {
-  const char *title;
-  uint32_t icon; // bitmap resource, rendered from resources/icons/*.svg by tools/svg2png
-} Row;
-
-// Placeholder rows until real actions exist, in menu order.
-static const Row s_rows[] = {
-    {"Sunrise", RESOURCE_ID_ICON_SUNRISE_28},
-    {"Sunset", RESOURCE_ID_ICON_SUNSET_28},
-};
-#define ROW_COUNT ARRAY_LENGTH(s_rows)
+#define ACTION_COUNT 2
 
 struct UiActions {
   MenuLayer *menu;
-  GBitmap *icons[ROW_COUNT]; // NULL if the resource failed to load; the row then has no icon
+  UiActionSunriseRef sunrise;
+  UiActionSunsetRef sunset;
+  const UiAction *actions[ACTION_COUNT]; // in menu order; NULL if its module failed to init
 };
 
+static bool prv_is_visible(const UiAction *action) {
+  return action && (!action->is_visible || action->is_visible(action->context));
+}
+
+// Index into actions of the action shown in menu row `row`, or -1.
+static int prv_action_index_for_row(UiActionsRef ui_actions, uint16_t row) {
+  for (int i = 0; i < ACTION_COUNT; i++) {
+    if (prv_is_visible(ui_actions->actions[i]) && row-- == 0) {
+      return i;
+    }
+  }
+  return -1;
+}
+
 static uint16_t prv_get_num_rows(MenuLayer *menu, uint16_t section, void *context) {
-  return ROW_COUNT;
+  UiActionsRef ui_actions = context;
+  uint16_t count = 0;
+  for (int i = 0; i < ACTION_COUNT; i++) {
+    count += prv_is_visible(ui_actions->actions[i]);
+  }
+  return count;
 }
 
 static void prv_draw_row(GContext *ctx, const Layer *cell, MenuIndex *index, void *context) {
   UiActionsRef ui_actions = context;
-  if (index->row >= ROW_COUNT) {
+  int i = prv_action_index_for_row(ui_actions, index->row);
+  if (i < 0) {
     return;
   }
-  GBitmap *icon = ui_actions->icons[index->row];
+  GBitmap *icon = ui_actions->actions[i]->icon;
   // svg2png icons are black; menu_cell_basic_draw draws them as they are, so make them white on the
   // highlighted (black) row.
   bitmap_recolor(icon, menu_cell_layer_is_highlighted(cell) ? GColorWhite : GColorBlack);
-  menu_cell_basic_draw(ctx, cell, s_rows[index->row].title, NULL, icon);
+  menu_cell_basic_draw(ctx, cell, ui_actions->actions[i]->title, NULL, icon);
 }
 
-static void prv_destroy_icons(UiActionsRef ui_actions) {
-  for (size_t i = 0; i < ROW_COUNT; i++) {
-    gbitmap_destroy(ui_actions->icons[i]);
-    ui_actions->icons[i] = NULL;
+static void prv_select_click(MenuLayer *menu, MenuIndex *index, void *context) {
+  UiActionsRef ui_actions = context;
+  int i = prv_action_index_for_row(ui_actions, index->row);
+  if (i < 0) {
+    return;
   }
+  const UiAction *action = ui_actions->actions[i];
+  if (action->on_select) {
+    action->on_select(action->context);
+  }
+}
+
+static void prv_destroy_actions(UiActionsRef ui_actions) {
+  for (int i = 0; i < ACTION_COUNT; i++) {
+    ui_actions->actions[i] = NULL;
+  }
+  ui_action_sunset_deinit(ui_actions->sunset);
+  ui_action_sunrise_deinit(ui_actions->sunrise);
+  ui_actions->sunset = NULL;
+  ui_actions->sunrise = NULL;
 }
 
 UiActionsRef ui_actions_init(UiActionsOptions options) {
@@ -56,20 +86,22 @@ UiActionsRef ui_actions_init(UiActionsOptions options) {
   UiActionsRef ui_actions = malloc(sizeof(struct UiActions));
   GUARD_NOT_NULL(ui_actions, "Failed to allocate UiActions");
   memset(ui_actions, 0, sizeof(struct UiActions));
-  for (size_t i = 0; i < ROW_COUNT; i++) {
-    ui_actions->icons[i] = gbitmap_create_with_resource(s_rows[i].icon);
-    if (!ui_actions->icons[i]) {
-      LOG_ERROR("Failed to load icon for row %d", (int)i);
-    } else if (!bitmap_palette_size(ui_actions->icons[i])) {
-      LOG_ERROR("Icon for row %d is not palettized (format %d), it can't be recoloured", (int)i,
-                (int)gbitmap_get_format(ui_actions->icons[i]));
+
+  ui_actions->sunrise = ui_action_sunrise_init();
+  ui_actions->sunset = ui_action_sunset_init();
+  ui_actions->actions[0] = ui_action_sunrise_get_action(ui_actions->sunrise);
+  ui_actions->actions[1] = ui_action_sunset_get_action(ui_actions->sunset);
+
+  for (int i = 0; i < ACTION_COUNT; i++) {
+    if (!ui_actions->actions[i]) {
+      LOG_ERROR("Failed to create action %d", i);
     }
   }
 
   ui_actions->menu = menu_layer_create(layer_get_bounds(options.parent));
   if (!ui_actions->menu) {
     LOG_ERROR("Failed to create UiActions menu layer");
-    prv_destroy_icons(ui_actions);
+    prv_destroy_actions(ui_actions);
     free(ui_actions);
     return NULL;
   }
@@ -77,6 +109,7 @@ UiActionsRef ui_actions_init(UiActionsOptions options) {
                            (MenuLayerCallbacks){
                                .get_num_rows = prv_get_num_rows,
                                .draw_row = prv_draw_row,
+                               .select_click = prv_select_click,
                            });
   menu_layer_set_click_config_onto_window(ui_actions->menu, window);
   layer_add_child(options.parent, menu_layer_get_layer(ui_actions->menu));
@@ -90,6 +123,6 @@ void ui_actions_deinit(UiActionsRef ui_actions) {
   }
   layer_remove_from_parent(menu_layer_get_layer(ui_actions->menu));
   menu_layer_destroy(ui_actions->menu);
-  prv_destroy_icons(ui_actions);
+  prv_destroy_actions(ui_actions);
   free(ui_actions);
 }
