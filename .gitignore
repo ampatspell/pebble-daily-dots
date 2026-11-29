@@ -4,5 +4,6 @@
 build/
 node_modules/
 **/src/ts-build/
+**/resources/icons-build/
 .lock-waf_*
 screenshot.png
