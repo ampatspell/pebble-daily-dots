@@ -1,9 +1,25 @@
 {
     "configurations": [
         {
-            "name": "Pebble",
+            "name": "App (emery)",
             "includePath": [
-                "${workspaceFolder}/**",
+                "${workspaceFolder}/app/src/c",
+                "${workspaceFolder}/app/build/emery",
+                "${workspaceFolder}/app/build/include",
+                "${env:HOME}/Library/Application Support/Pebble SDK/SDKs/current/sdk-core/pebble/emery/include",
+                "${env:HOME}/Library/Application Support/Pebble SDK/SDKs/current/sdk-core/pebble/common/include"
+            ],
+            "defines": [],
+            "compilerPath": "/usr/bin/gcc",
+            "cStandard": "c11",
+            "intelliSenseMode": "macos-clang-arm64"
+        },
+        {
+            "name": "Watchface (emery)",
+            "includePath": [
+                "${workspaceFolder}/watchface/src/c",
+                "${workspaceFolder}/watchface/build/emery",
+                "${workspaceFolder}/watchface/build/include",
                 "${env:HOME}/Library/Application Support/Pebble SDK/SDKs/current/sdk-core/pebble/emery/include",
                 "${env:HOME}/Library/Application Support/Pebble SDK/SDKs/current/sdk-core/pebble/common/include"
             ],
