@@ -10,5 +10,10 @@
     "format": "npm run format --workspaces",
     "watchface": "npm run emulator -w watchface",
     "app": "npm run emulator -w app"
+  },
+  "allowScripts": {
+    "fsevents@2.3.3": true,
+    "core-js-pure@3.51.0": true,
+    "core-js@3.51.0": true
   }
 }
