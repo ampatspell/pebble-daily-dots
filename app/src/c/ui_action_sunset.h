@@ -5,7 +5,8 @@
 
 typedef struct UiActionSunset *UiActionSunsetRef;
 
-// The "Sunset" row of the actions menu. For now it's always visible and only logs when selected.
+// The "Sunset" row of the actions menu. Always visible; selecting it asks "Is it Sunset?" with
+// ui_action_bar and logs the answer.
 UiActionSunsetRef ui_action_sunset_init(void);
 void ui_action_sunset_deinit(UiActionSunsetRef action);
 

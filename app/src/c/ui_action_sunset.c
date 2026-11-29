@@ -1,9 +1,11 @@
 #include "ui_action_sunset.h"
+#include "ui_action_bar.h"
 #include "util.h"
 #include <pebble.h>
 
 struct UiActionSunset {
   UiAction action;
+  UiActionBarRef confirm;
 };
 
 static bool prv_is_visible(void *context) {
@@ -11,7 +13,16 @@ static bool prv_is_visible(void *context) {
 }
 
 static void prv_on_select(void *context) {
-  LOG_INFO("Sunset selected");
+  UiActionSunsetRef sunset = context;
+  ui_action_bar_show(sunset->confirm);
+}
+
+static void prv_confirm(void *context) {
+  LOG_INFO("Sunset confirmed");
+}
+
+static void prv_cancel(void *context) {
+  LOG_INFO("Sunset cancelled");
 }
 
 UiActionSunsetRef ui_action_sunset_init(void) {
@@ -26,6 +37,19 @@ UiActionSunsetRef ui_action_sunset_init(void) {
       .on_select = prv_on_select,
       .context = sunset,
   };
+  sunset->confirm = ui_action_bar_init(
+      (UiActionBarOptions){
+          .name = sunset->action.title,
+          .icon = icon,
+      },
+      (UiActionBarHandlers){
+          .confirm = prv_confirm,
+          .cancel = prv_cancel,
+      },
+      sunset);
+  if (!sunset->confirm) {
+    LOG_ERROR("Failed to create Sunset confirmation");
+  }
   return sunset;
 }
 
@@ -33,6 +57,7 @@ void ui_action_sunset_deinit(UiActionSunsetRef sunset) {
   if (!sunset) {
     return;
   }
+  ui_action_bar_deinit(sunset->confirm);
   gbitmap_destroy(sunset->action.icon);
   free(sunset);
 }

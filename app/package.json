@@ -38,6 +38,16 @@
           "type": "bitmap",
           "name": "ICON_SUNSET_28",
           "file": "icons-build/sunset_28.png"
+        },
+        {
+          "type": "bitmap",
+          "name": "ICON_CHECK_18",
+          "file": "icons-build/check_18.png"
+        },
+        {
+          "type": "bitmap",
+          "name": "ICON_X_18",
+          "file": "icons-build/x_18.png"
         }
       ]
     }
