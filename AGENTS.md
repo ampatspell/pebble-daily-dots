@@ -113,7 +113,7 @@ The C code is split into modules with opaque types (`<Name>Ref`, `<name>_init` /
 3. `ui.c` owns the window and the UI components (`ui_dots`, `ui_clock`).
 4. Service and state modules: `ticker` (minute ticks), `interval` (1 s timer), `messages` (AppMessage) and `start` (persisted start time from the phone).
 
-`app/` follows the same structure: `main.c`, `app.c` (currently owns one window via `window.c`) and `util.h`. `util.h` and `window.c` are copies of the watchface's; keep them in sync, or move them into a shared folder once they start to diverge.
+`app/` follows the same structure: `main.c`, `app.c` (currently owns one window via `window.c`, holding the `ui_actions` menu) and `util.h` / `util.c`.
 
 ## SDK Documentation
 
