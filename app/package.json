@@ -10,7 +10,8 @@
   "scripts": {
     "format": "clang-format --verbose -i **/**/*.c **/**/*.h",
     "emulator": "export PEBBLE_QEMU_PATH=../tools/qemu && DEV=1 pebble build && pebble install --emulator emery --logs",
-    "build": "pkts build"
+    "build": "pkts build",
+    "icons": "python3 ../tools/svg2pdc --out-dir resources/icons-build resources/icons/*.svg"
   },
   "pebble": {
     "displayName": "Day app",
@@ -27,7 +28,13 @@
       "dummy"
     ],
     "resources": {
-      "media": []
+      "media": [
+        {
+          "type": "raw",
+          "name": "ICON_SUNRISE_36",
+          "file": "icons-build/sunrise_36.pdc"
+        }
+      ]
     }
   },
   "devDependencies": {

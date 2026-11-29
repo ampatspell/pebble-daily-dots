@@ -1,17 +1,26 @@
 #include "app.h"
+#include "ui_actions.h"
 #include "util.h"
 #include "window.h"
 #include <pebble.h>
 
 struct App {
   UiWindowRef window;
+  UiActionsRef actions;
 };
 
 static void prv_window_load(Layer *root, void *context) {
+  AppRef app = context;
+  app->actions = ui_actions_init((UiActionsOptions){
+      .parent = root,
+  });
   LOG_INFO("App window loaded");
 }
 
 static void prv_window_unload(void *context) {
+  AppRef app = context;
+  ui_actions_deinit(app->actions);
+  app->actions = NULL;
 }
 
 AppRef app_init(void) {
