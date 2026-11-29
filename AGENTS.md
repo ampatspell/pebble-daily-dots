@@ -9,13 +9,13 @@ This repo is an npm workspaces monorepo of Pebble smartwatch projects written in
 - `watchface/`: the "Day dots" watchface (C, plus TypeScript PebbleKit JS built with pkts).
 - `app/`: the "Day app" companion watchapp (same setup as `watchface/`).
 
-Shared at the repo root: these instructions (`AGENTS.md`, included by `CLAUDE.md`), the workspaces `package.json`, the single `package-lock.json`, `.npmrc`, `.clang-format`, `.vscode/`, `.gitignore` and `tools/qemu` (the emulator wrapper).
+Shared at the repo root: these instructions (`AGENTS.md`, included by `CLAUDE.md`), the workspaces `package.json`, the single `package-lock.json`, `.npmrc`, `.clang-format`, `.vscode/`, `.gitignore`, `tools/qemu` (the emulator wrapper) and `tools/svg2png` (renders SVG icons into PNG resources at build time).
 
 **npm:** run `npm install` at the root only; it installs every workspace. Add a dependency to one project with `npm install <pkg> -w <project>`. Never create a per-project `package-lock.json`. Root scripts: `npm run watchface` / `npm run app` (DEV build, install on emery with the wrapper, stream logs; stop with Ctrl-C or wrap in `timeout`), `npm run build` (pkts in every workspace), `npm run format`. `.npmrc` sets `install-strategy=nested` on purpose: pkts must be installed inside each project's `node_modules`. If it is hoisted to the root, pkts' TypeScript step skips its own `lib/fetch.ts` and the `fetch` polyfill silently drops out of the bundle. Don't remove it.
 
 **Run `pebble` commands from inside the project folder** (e.g. `cd watchface`), not from the repo root. Paths below such as `src/c/main.c`, `package.json` and `wscript` are relative to the project folder.
 
-If the `pebble` skill is available (Claude Code), use it for C module style (opaque types, init/deinit, handlers), PebbleKit JS in TypeScript with pkts, and the emulator (the `tools/qemu` wrapper, capturing the window).
+If the `pebble` skill is available (Claude Code), use it for C module style (opaque types, init/deinit, handlers), PebbleKit JS in TypeScript with pkts, the emulator (the `tools/qemu` wrapper, capturing the window) and icons (`tools/svg2png`, menu icon sizes, recolouring).
 
 ## Supported Platforms
 
@@ -89,6 +89,7 @@ The `--vnc` flag enables a VNC-based display backend that doesn't require X11.
 AGENTS.md, CLAUDE.md   - shared agent instructions
 .clang-format          - shared C formatting
 tools/qemu             - emulator wrapper (sharp 2x window on macOS); see README.md
+tools/svg2png          - renders resources/icons/<name>_<px>.svg into PNGs at build time; see README.md
 watchface/             - watchface project
   package.json         - Pebble metadata (UUID, platforms, message keys) and npm scripts
   wscript              - build rules (DEV define, runs pkts, bundles src/ts-build)

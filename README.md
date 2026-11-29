@@ -11,6 +11,7 @@ package-lock.json  the one lockfile for every workspace
 watchface/       "Day dots" watchface (C + TypeScript PebbleKit JS via pkts)
 app/             "Day app" companion watchapp (same setup)
 tools/qemu       Emulator wrapper for a sharp 2x window on macOS (see below)
+tools/svg2png    Renders SVG icons into PNG resources at build time (see below)
 AGENTS.md        Instructions for coding agents, shared by every project
 CLAUDE.md        Claude Code entry point (includes AGENTS.md)
 .clang-format    C formatting, shared (clang-format finds it from any subfolder)
@@ -40,6 +41,19 @@ the project folder. If pkts is hoisted to the root `node_modules`, its
 `lib/fetch.ts` is left as raw TypeScript, and the `whatwg-fetch` polyfill pkts
 injects is silently dropped from the bundle. With `nested`, each workspace gets
 its own `node_modules`, while the lockfile and the commands stay at the root.
+
+## Icons
+
+`app/resources/icons/*.svg` (from [Lucide](https://lucide.dev)) are rendered into
+PNG bitmap resources by [`tools/svg2png`](tools/svg2png) on every build: the
+app's `wscript` runs `npm run icons`, which writes `resources/icons-build/`
+(ignored by git). The file name sets the size: `sunrise_28.svg` becomes a 28×28
+`sunrise_28.png`. Add each icon to `pebble.resources.media` in `app/package.json`
+as a `bitmap` resource.
+
+`tools/svg2png` is a symlink to `~/.claude/skills/pebble/svg2png` (python3,
+standard library only). Unlike `tools/qemu`, the build needs it: on a machine
+without that skill, replace the link with a copy of the script.
 
 ## Sharp emulator window (macOS, optional)
 
