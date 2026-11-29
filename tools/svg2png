@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
-"""Convert stroke-style SVG icons (e.g. Lucide) into Pebble Draw Command images (.pdc).
+"""Render stroke-style SVG icons (e.g. Lucide) into black PNGs with alpha, for Pebble bitmap resources.
 
-    svg2pdc --out-dir resources/icons-build resources/icons/*.svg
+    svg2png --out-dir resources/icons-build resources/icons/*.svg
 
-Each file name ends in its output size in px: sunrise_36.svg becomes a 36x36 sunrise_36.pdc.
+Each file name ends in its output size in px: sunrise_36.svg becomes a 36x36 sunrise_36.png.
 
-Every shape becomes a precise path (1/8 px), scaled from the SVG viewBox to the size in its file name. Arcs and
-curves are flattened into short line segments. Stroke width is scaled with the icon unless
---stroke-width is given. Strokes are written black and fills black or clear; recolour them at draw
-time with gdraw_command_set_stroke_color / gdraw_command_set_fill_color.
+Shapes are scaled from the SVG viewBox to that size and rendered anti-aliased (4x4 samples per
+pixel). Strokes always have round caps and joins, which is what Lucide uses. Stroke width is
+scaled with the icon unless --stroke-width is given. Everything is drawn black; coverage goes into
+the alpha channel.
 
 Supported: <path> (M L H V C S Q T A Z, absolute and relative), <line>, <polyline>, <polygon>,
 <circle>, <ellipse>, <rect> (with rx/ry). Not supported: transforms, <g> styling, gradients, text.
-
-PDC format: https://developer.repebble.com/guides/app-resources/pdc-format.md
+Standard library only, so it runs with any python3.
 """
 
 import argparse
@@ -23,10 +22,8 @@ import re
 import struct
 import sys
 import xml.etree.ElementTree as ET
+import zlib
 
-COLOR_BLACK = 0xC0  # GColorBlack, ARGB8
-COLOR_CLEAR = 0x00  # GColorClear
-TYPE_PRECISE_PATH = 3
 TOLERANCE_PX = 0.1  # max distance between a flattened curve and the real one
 
 
@@ -283,6 +280,65 @@ def inherited(element, parents, name, default):
     return default
 
 
+SUPERSAMPLE = 4  # samples per pixel along each axis; coverage becomes the pixel's alpha
+
+
+def segment_samples(mask, n, a, b, radius):
+    """Mark samples within radius of segment a-b (a round-capped stroke)."""
+    ax, ay = a[0] * SUPERSAMPLE, a[1] * SUPERSAMPLE
+    bx, by = b[0] * SUPERSAMPLE, b[1] * SUPERSAMPLE
+    r = radius * SUPERSAMPLE
+    dx, dy = bx - ax, by - ay
+    length2 = dx * dx + dy * dy
+    x0, x1 = max(0, int(min(ax, bx) - r)), min(n - 1, int(max(ax, bx) + r) + 1)
+    y0, y1 = max(0, int(min(ay, by) - r)), min(n - 1, int(max(ay, by) + r) + 1)
+    r2 = r * r
+    for y in range(y0, y1 + 1):
+        py = y + 0.5
+        row = y * n
+        for x in range(x0, x1 + 1):
+            px = x + 0.5
+            t = 0.0 if length2 == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / length2))
+            ex, ey = px - (ax + t * dx), py - (ay + t * dy)
+            if ex * ex + ey * ey <= r2:
+                mask[row + x] = 1
+
+
+def fill_samples(mask, n, points):
+    """Mark samples inside a closed polygon (nonzero winding)."""
+    pts = [(x * SUPERSAMPLE, y * SUPERSAMPLE) for x, y in points]
+    edges = list(zip(pts, pts[1:] + pts[:1]))
+    for y in range(n):
+        py = y + 0.5
+        crossings = []
+        for (x0, y0), (x1, y1) in edges:
+            if (y0 <= py < y1) or (y1 <= py < y0):
+                crossings.append((x0 + (py - y0) * (x1 - x0) / (y1 - y0), 1 if y1 > y0 else -1))
+        crossings.sort()
+        winding = 0
+        for i, (cx, direction) in enumerate(crossings[:-1]):
+            winding += direction
+            if winding:
+                for x in range(max(0, math.ceil(cx - 0.5)), min(n, math.ceil(crossings[i + 1][0] - 0.5))):
+                    mask[y * n + x] = 1
+
+
+def png(size, alpha):
+    """Black RGBA PNG with the given per-pixel alpha (0-255)."""
+    raw = bytearray()
+    for y in range(size):
+        raw.append(0)  # filter: none
+        for x in range(size):
+            raw += bytes((0, 0, 0, alpha[y * size + x]))
+
+    def chunk(kind, data):
+        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+
+    header = struct.pack('>IIBBBBB', size, size, 8, 6, 0, 0, 0)  # 8-bit RGBA
+    return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header) + chunk(b'IDAT', zlib.compress(bytes(raw), 9)) + chunk(
+        b'IEND', b'')
+
+
 def convert(svg_path, size, stroke_width):
     root = ET.parse(svg_path).getroot()
     viewbox = [float(v) for v in re.split(r'[\s,]+', root.get('viewBox', '').strip()) if v]
@@ -292,35 +348,36 @@ def convert(svg_path, size, stroke_width):
     scale = size / max(width, height)
     parents = {child: parent for parent in root.iter() for child in parent}
 
-    commands = []
+    n = size * SUPERSAMPLE
+    mask = bytearray(n * n)
+    drawn = False
     for points, closed, element in shapes(root, scale):
         stroke = inherited(element, parents, 'stroke', 'none')
         fill = inherited(element, parents, 'fill', 'black')
         width_svg = float(inherited(element, parents, 'stroke-width', '1'))
-        stroke_px = 0 if stroke == 'none' else (stroke_width or max(1, round(width_svg * scale)))
-        fill_color = COLOR_CLEAR if fill == 'none' or not closed else COLOR_BLACK
-        stroke_color = COLOR_CLEAR if stroke == 'none' else COLOR_BLACK
-
-        # Pebble pixel centres sit at integer coordinates, SVG ones at +0.5 (see the PDC format docs).
-        fixed = []
-        for x, y in points:
-            point = (round(((x - min_x) * scale - 0.5) * 8), round(((y - min_y) * scale - 0.5) * 8))
-            if not fixed or fixed[-1] != point:
-                fixed.append(point)
-        if closed and len(fixed) > 1 and fixed[0] == fixed[-1]:
-            fixed.pop()
-        if len(fixed) < 2:
-            continue
-        command = struct.pack('<BBBBBHH', TYPE_PRECISE_PATH, 0, stroke_color, stroke_px, fill_color, 0 if closed else 1,
-                              len(fixed))
-        command += b''.join(struct.pack('<hh', x, y) for x, y in fixed)
-        commands.append(command)
-
-    if not commands:
+        pixels = [((x - min_x) * scale, (y - min_y) * scale) for x, y in points]
+        if closed and fill != 'none' and len(pixels) > 2:
+            fill_samples(mask, n, pixels)
+            drawn = True
+        if stroke != 'none':
+            radius = (stroke_width or width_svg * scale) / 2
+            segments = list(zip(pixels, pixels[1:] + (pixels[:1] if closed else [])))
+            for a, b in segments or [(pixels[0], pixels[0])]:
+                segment_samples(mask, n, a, b, radius)
+            drawn = True
+    if not drawn:
         raise ConvertError('nothing to draw')
-    view = (round(width * scale), round(height * scale))
-    image = struct.pack('<BBhhH', 1, 0, view[0], view[1], len(commands)) + b''.join(commands)
-    return b'PDCI' + struct.pack('<I', len(image)) + image
+
+    per_pixel = SUPERSAMPLE * SUPERSAMPLE
+    alpha = bytearray(size * size)
+    for y in range(size):
+        for x in range(size):
+            covered = 0
+            for sy in range(SUPERSAMPLE):
+                row = (y * SUPERSAMPLE + sy) * n + x * SUPERSAMPLE
+                covered += sum(mask[row:row + SUPERSAMPLE])
+            alpha[y * size + x] = round(255 * covered / per_pixel)
+    return png(size, alpha)
 
 
 def size_from_name(stem):
@@ -335,18 +392,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('svgs', nargs='+', help='SVG files to convert, named <name>_<size px>.svg')
     parser.add_argument('--stroke-width', type=int, help='stroke width in px (default: SVG stroke-width, scaled)')
-    parser.add_argument('--out-dir', required=True, help='directory for the .pdc files (created if missing)')
+    parser.add_argument('--out-dir', required=True, help='directory for the .png files (created if missing)')
     args = parser.parse_args()
 
     os.makedirs(args.out_dir, exist_ok=True)
     failed = False
     for svg in args.svgs:
         stem = os.path.splitext(os.path.basename(svg))[0]
-        out = os.path.join(args.out_dir, stem + '.pdc')
+        out = os.path.join(args.out_dir, stem + '.png')
         try:
             data = convert(svg, size_from_name(stem), args.stroke_width)
         except (ConvertError, ET.ParseError, ValueError) as error:
-            print('svg2pdc: %s: %s' % (svg, error), file=sys.stderr)
+            print('svg2png: %s: %s' % (svg, error), file=sys.stderr)
             failed = True
             continue
         try:
@@ -357,7 +414,7 @@ def main():
             pass
         with open(out, 'wb') as f:
             f.write(data)
-        print('svg2pdc: %s -> %s (%d bytes)' % (svg, out, len(data)))
+        print('svg2png: %s -> %s (%d bytes)' % (svg, out, len(data)))
     sys.exit(1 if failed else 0)
 
 

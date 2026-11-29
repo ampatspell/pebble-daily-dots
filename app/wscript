@@ -30,7 +30,7 @@ def configure(ctx):
 
 def build(ctx):
     ctx.exec_command('npm run build')
-    ctx.exec_command('npm run icons')  # resources/icons/*.svg -> resources/icons-build/*.pdc
+    ctx.exec_command('npm run icons')  # resources/icons/*.svg -> resources/icons-build/*.png
 
     ctx.load('pebble_sdk')
 
