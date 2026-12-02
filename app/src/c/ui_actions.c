@@ -1,17 +1,21 @@
 #include "ui_actions.h"
 #include "ui_action.h"
-#include "ui_action_sunrise.h"
-#include "ui_action_sunset.h"
+#include "ui_action_confirm.h"
 #include "util.h"
 #include <pebble.h>
 
-#define ACTION_COUNT 2
+// In menu order.
+static const UiActionConfirmOptions ACTIONS[] = {
+    {.title = "Sunrise", .icon = RESOURCE_ID_ICON_SUNRISE_28},
+    {.title = "Sunset", .icon = RESOURCE_ID_ICON_SUNSET_28},
+};
+
+#define ACTION_COUNT ((int)ARRAY_LENGTH(ACTIONS))
 
 struct UiActions {
   MenuLayer *menu;
-  UiActionSunriseRef sunrise;
-  UiActionSunsetRef sunset;
-  const UiAction *actions[ACTION_COUNT]; // in menu order; NULL if its module failed to init
+  UiActionConfirmRef confirms[ACTION_COUNT];
+  const UiAction *actions[ACTION_COUNT]; // NULL if its module failed to init
 };
 
 static bool prv_is_visible(const UiAction *action) {
@@ -63,13 +67,11 @@ static void prv_select_click(MenuLayer *menu, MenuIndex *index, void *context) {
 }
 
 static void prv_destroy_actions(UiActionsRef ui_actions) {
-  for (int i = 0; i < ACTION_COUNT; i++) {
+  for (int i = ACTION_COUNT - 1; i >= 0; i--) {
     ui_actions->actions[i] = NULL;
+    ui_action_confirm_deinit(ui_actions->confirms[i]);
+    ui_actions->confirms[i] = NULL;
   }
-  ui_action_sunset_deinit(ui_actions->sunset);
-  ui_action_sunrise_deinit(ui_actions->sunrise);
-  ui_actions->sunset = NULL;
-  ui_actions->sunrise = NULL;
 }
 
 UiActionsRef ui_actions_init(UiActionsOptions options) {
@@ -87,12 +89,9 @@ UiActionsRef ui_actions_init(UiActionsOptions options) {
   GUARD_NOT_NULL(ui_actions, "Failed to allocate UiActions");
   memset(ui_actions, 0, sizeof(struct UiActions));
 
-  ui_actions->sunrise = ui_action_sunrise_init();
-  ui_actions->sunset = ui_action_sunset_init();
-  ui_actions->actions[0] = ui_action_sunrise_get_action(ui_actions->sunrise);
-  ui_actions->actions[1] = ui_action_sunset_get_action(ui_actions->sunset);
-
   for (int i = 0; i < ACTION_COUNT; i++) {
+    ui_actions->confirms[i] = ui_action_confirm_init(ACTIONS[i]);
+    ui_actions->actions[i] = ui_action_confirm_get_action(ui_actions->confirms[i]);
     if (!ui_actions->actions[i]) {
       LOG_ERROR("Failed to create action %d", i);
     }

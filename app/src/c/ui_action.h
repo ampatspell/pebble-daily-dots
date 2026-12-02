@@ -2,8 +2,8 @@
 
 #include <pebble.h>
 
-// One row in the actions menu. Each ui_action_<name> module owns one and returns it from
-// ui_action_<name>_get_action; ui_actions reads it while drawing and on select.
+// One row in the actions menu. Each row module (e.g. ui_action_confirm) owns one and returns it from
+// its _get_action; ui_actions reads it while drawing and on select.
 typedef struct {
   const char *title; // row title, must outlive the action
   GBitmap *icon;     // row icon, owned by the module; NULL for no icon. ui_actions recolours it in place
