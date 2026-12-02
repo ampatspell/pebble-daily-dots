@@ -8,5 +8,6 @@
     "recolorable",
     "watchapp",
     "watchface"
-  ]
+  ],
+  "workbench.colorTheme": "One Monokai"
 }
